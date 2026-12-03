@@ -130,3 +130,10 @@ body:has(.royal-banner-space) .bottom-nav{bottom:106px}
 @media(max-width:800px){.navline{height:auto;min-height:44px;padding-block:7px}.hero-free-ad{margin:12px 0}.hero-free-ad .country-free-ad{width:100%;font-size:16px}body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}.bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}}
 
 @media(max-width:800px){.navline{display:flex;flex-wrap:wrap;overflow:visible;gap:6px 12px}.navline>a{white-space:normal;padding:5px 7px}.navline .active{padding:5px 7px}}
+
+/* Homepage listing promotion is separate from network banners. */
+.hero-free-ad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hero-free-ad>.button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;min-height:58px;padding:12px;border:2px solid transparent;border-radius:12px;font-size:17px;font-weight:800;line-height:1.5;text-align:center;white-space:normal}
+.hero-free-ad .country-sponsored-ad{background:#E8BD55;color:#103D91;border-color:#E8BD55}.hero-free-ad .country-sponsored-ad:hover{background:#dfb347}.hero-free-ad>.button svg{flex-shrink:0;width:22px;height:22px}
+.promotion-choices{display:grid;gap:10px;margin:16px 0}.promotion-listing{text-align:start;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:480px){.hero-free-ad{gap:8px}.hero-free-ad>.button{font-size:13px;min-height:64px;padding:10px 6px;gap:5px}.hero-free-ad>.button svg{width:19px;height:19px}}

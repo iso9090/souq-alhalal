@@ -60,3 +60,26 @@ test('Rules deny unpaid activation even when an owner bypasses the service handl
  for(const [id,targetCollection,targetId,action]of [['unpaid-request-audit','marketplaceRequests',r.id,'service-approved'],['unpaid-listing-audit','marketplaceListings',a.sourceId,'featured-approved']])batch.set(ref(bossDb,'marketplaceAuditLogs',id),{actorUid:'boss',targetCollection,targetId,action,result:'approved',reason:'QA bypass attempt',timestamp:sdk.serverTimestamp()});
  await assertFails(batch.commit());assert.equal((await sdk.getDoc(ref(sellerDb,'marketplaceRequests',r.id))).data().status,'pending');
 });
+
+
+test('payment alone remains pending; only registered owner approval activates paid promotion',async()=>{
+ const a=await seller.create(draft),r=await seller.requestService(a.id,'featured');
+ await env.withSecurityRulesDisabled(async c=>sdk.updateDoc(ref(c.firestore(),'marketplaceRequests',r.id),{price:50,paymentRequired:true,paymentStatus:'paid'}));
+ assert.equal((await sdk.getDoc(ref(sellerDb,'marketplaceRequests',r.id))).data().status,'pending');
+ assert.notEqual((await sdk.getDoc(ref(sellerDb,'marketplaceListings',a.sourceId))).data().featured,true);
+ const impostor=env.authenticatedContext('outsider',{admin:true}).firestore();
+ await assertFails(sdk.updateDoc(ref(impostor,'marketplaceRequests',r.id),{status:'approved',updatedAt:sdk.serverTimestamp()}));
+ await assertFails(sdk.updateDoc(ref(sellerDb,'marketplaceListings',a.sourceId),{featured:true,featuredStatus:'approved',updatedAt:sdk.serverTimestamp()}));
+ await assertFails(sdk.updateDoc(ref(bossDb,'marketplaceListings',a.sourceId),{featured:true,featuredStatus:'approved',updatedAt:sdk.serverTimestamp()}));
+ await boss.approveService(r.id,'QA paid owner approval');
+ assert.equal((await sdk.getDoc(ref(sellerDb,'marketplaceRequests',r.id))).data().status,'approved');
+ assert.equal((await sdk.getDoc(ref(sellerDb,'marketplaceListings',a.sourceId))).data().featured,true);
+});
+
+test('rejected first promotion stays non-sponsored and cannot later be approved',async()=>{
+ const a=await seller.create(draft),r=await seller.requestService(a.id,'featured');
+ await boss.rejectService(r.id,'QA reject first promotion');
+ assert.equal((await sdk.getDoc(ref(sellerDb,'marketplaceRequests',r.id))).data().status,'rejected');
+ assert.notEqual((await sdk.getDoc(ref(sellerDb,'marketplaceListings',a.sourceId))).data().featured,true);
+ await assert.rejects(()=>boss.approveService(r.id,'QA rejected replay'),{code:'STATE'});
+});

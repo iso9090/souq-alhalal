@@ -465,8 +465,10 @@ function pass(name) { count++; console.log('PASS | ' + name); }
      await page.locator('#adminFilters input').fill(term);
      await page.locator('#adminRows .admin-actions > button:first-child').click();
      const back=page.locator('.admin-back');await back.waitFor();
+     // Previous locator clicks may scroll the detail page; measure the back control in view.
+     await back.scrollIntoViewIfNeeded();
      assert.match(await back.innerText(),/رجوع إلى/);
-     assert.equal(await page.evaluate(()=>{const b=document.querySelector('.admin-back').getBoundingClientRect(),x=document.querySelector('#modal .x').getBoundingClientRect();return b.height>=44 && b.left>=0 && b.right<=innerWidth && !(b.left<x.right&&b.right>x.left&&b.top<x.bottom&&b.bottom>x.top) && document.querySelector('.admin-v2').scrollWidth<=document.querySelector('.admin-v2').clientWidth+1;}),true);
+     assert.equal(await page.evaluate(()=>{const b=document.querySelector('.admin-back').getBoundingClientRect(),x=document.querySelector('#modal .x').getBoundingClientRect();return b.height>=44 && b.left>=0 && b.right<=innerWidth && !(b.left<x.right&&b.right>x.left&&b.top<x.bottom&&b.bottom>x.top) && document.querySelector('.admin-v2').scrollWidth<=document.querySelector('.admin-v2').clientWidth+1;}),true,JSON.stringify(await page.evaluate(()=>{const b=document.querySelector('.admin-back').getBoundingClientRect(),x=document.querySelector('#modal .x').getBoundingClientRect(),a=document.querySelector('.admin-v2');return {back:b.toJSON(),close:x.toJSON(),viewport:innerWidth,scroll:a.scrollWidth,client:a.clientWidth};})));
      await page.screenshot({path:process.env.TEMP+'/souq-nav-'+width+'-'+term+'.png'});
      await back.click();
      assert.equal(await page.locator('#adminFilters input').inputValue(),term);
