@@ -66,6 +66,8 @@
     "melkak/assets/flags/sa.svg",
     "melkak/assets/royal-logo.png",
     "melkak/banner-policy.js",
-    "melkak/production-model.js"
+    "melkak/production-model.js",
+    "melkak/release-refresh.js",
+    "melkak/release-assets.json"
   ]
 }

@@ -1,3 +1,4 @@
+import {refreshReleaseAssets} from './release-refresh.js';
 import {reportReasonFields,serializeReportReason} from './reporting.js';
 import {createReportModerationViews} from './report-moderation-view.js';
 import {countryAds,commercialState,featuredState,safeTarget} from './marketplace-services.js';
@@ -90,6 +91,7 @@ export function phase1Views(c) {
       if(action==='promote-listing')promoteListing();
       if(action==='promote-new'||action==='promote-login'){$('#dialog').close();location.hash=action==='promote-new'?'#/add':'#/account';}
       if(action==='world-country'){s.country=id;s.city='';s.hero=0;render();}
+      if(action==='promotion-reload'){if(el.disabled)return;el.disabled=true;try{await refreshReleaseAssets();location.reload();}catch{el.disabled=false;toast(t('تعذر جلب التحديث. لم نغيّر نموذجك؛ حاول لاحقًا.','The update could not be fetched. Your form is unchanged; try again later.'));}return;}
       if(action==='commercial-remove'){upload=null;$('#commercial-preview').innerHTML='';$('#commercial-image-picker').value='';$('#commercial-save').disabled=true;}
       if(action==='reject-service'||action==='review-commercial')openDialog((c.preview?t('تأكيد المراجعة المحلية','Confirm local review'):t('تأكيد المراجعة','Confirm review')),`<form id="${action==='reject-service'?'reject-service-form':'commercial-review-form'}" data-id="${esc(id)}" data-next="${esc(next||'')}"><label>${t('السبب','Reason')}<textarea name="reason" required maxlength="500"></textarea></label><button type="submit" class="gold">${t('تأكيد','Confirm')}</button></form>`);
       try{if(await reportModeration.handleClick(el))return;}catch(err){toast(c.errorText(err));return;}
@@ -104,7 +106,7 @@ export function phase1Views(c) {
       if(form.id==='user-report-form')await store.reportUser(form.dataset.id,serializeReportReason(fd.get('category'),fd.get('detail')),actor());
       await reportModeration.handleSubmit(form,fd);
       if($('#dialog').open)$('#dialog').close();render();toast((c.preview?t('تم حفظ الطلب محليًا فقط','Saved locally only'):t('تم حفظ الطلب','Request saved')));
-    }catch(err){toast(c.errorText(err));}finally{pendingForms.delete(form);}});
+    }catch(err){if(form.id==='service-request-form'&&form.dataset.type==='featured'&&['permission-denied','firestore/permission-denied'].includes(err.code)){form.querySelector('[data-promotion-update]')?.remove();const notice=document.createElement('div');notice.dataset.promotionUpdate='';notice.setAttribute('role','alert');notice.innerHTML='<p>'+t('لم يتم حفظ طلب الترويج. قد يكون الترويج متوقفًا مؤقتًا أو تحتاج الصفحة إلى تحديث. أعد تحميل الصفحة ثم حاول مجددًا؛ إذا استمر المنع، راجع صلاحيات حسابك أو تواصل مع الإدارة.','The promotion request was not saved. Promotion may be temporarily paused or this page needs an update. Reload and retry; if access remains denied, check your account permissions or contact support.')+'</p><p>'+t('إعادة التحميل قد تفقد أي نموذج غير محفوظ.','Reloading may discard an unsaved form.')+'</p>'+button(t('إعادة تحميل الصفحة','Reload page'),'promotion-reload');form.append(notice);}else toast(c.errorText(err));}finally{pendingForms.delete(form);}});
   }
   return {home,hero,adBlock,featuredManagement,commercialMap,requestCommercial,commercialEdit,serviceDialog,metrics,reports,info,bind};
 }
