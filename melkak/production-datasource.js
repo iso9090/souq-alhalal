@@ -10,10 +10,11 @@ export async function createProductionDatasource({sdk,db,auth,countries={},confi
  const max=Math.min(100,Math.max(1,Number(config.readLimit)||60));
  const modernMode=config.modernCommercial===true,baseRegions=Object.fromEntries(Object.entries(countries).map(([id,c])=>[id,structuredClone(c.regions||{})]));
  const state={listings:[],users:[],categories:CATEGORIES.map((c,i)=>({...c,enabled:true,order:i,featured:false})),ads:[],publicAds:[],services:[],reports:[],audit:[],settings:{},cities:[],counts:{},publicPage:{hasMore:false,loading:false,filters:{}},legacy:{},version:0,capabilities:{},bounded:true};
+ let requestUnsubscribe=null,requestWatchKey=null,requestRows=[],requestListings=[];
  let publicCursor=null,publicFilters={},countVersion=0;const ownCursors={},adminCursors={},deepRows=new Map(),deepVersions=new Map();state.ownPages={};state.adminPages={};
  const listeners=new Set(),images=new Map(),imageRevisions=new Map();let publicRows=[],ownRows=[],adminRows=[],adminAds=[],disposed=false,epoch=0,publicVersion=0,ownVersion=0,adminVersion=0;
  const actor=()=>auth.state?.actor||{};
- const publish=()=>{if(disposed)return;state.listings=[...new Map([...publicRows,...ownRows,...adminRows,...deepRows.values()].map(r=>[r.id,r])).values()];const ads=new Map();for(const a of [...state.services.filter(r=>r.type==='commercial'),...state.publicAds,...adminAds]){const previous=ads.get(a.id)||{};if(a.imageDocument&&previous.imageDocument&&(a.updatedAt||0)<(previous.updatedAt||0))continue;const sameRevision=!a.imageDocument||(a.updatedAt||0)===(previous.updatedAt||0),art=images.get(a.id)||a.imageData||a.asset||(sameRevision?(previous.imageData||previous.asset):'')||'';ads.set(a.id,{...previous,...a,imageData:art,asset:art});}state.ads=[...ads.values()];state.version++;for(const fn of listeners)fn(state);};
+ const publish=()=>{if(disposed)return;state.services=merge(state.services,requestRows);state.listings=[...new Map([...publicRows,...ownRows,...adminRows,...requestListings,...deepRows.values()].map(r=>[r.id,r])).values()];const ads=new Map();for(const a of [...state.services.filter(r=>r.type==='commercial'),...state.publicAds,...adminAds]){const previous=ads.get(a.id)||{};if(a.imageDocument&&previous.imageDocument&&(a.updatedAt||0)<(previous.updatedAt||0))continue;const sameRevision=!a.imageDocument||(a.updatedAt||0)===(previous.updatedAt||0),art=images.get(a.id)||a.imageData||a.asset||(sameRevision?(previous.imageData||previous.asset):'')||'';ads.set(a.id,{...previous,...a,imageData:art,asset:art});}state.ads=[...ads.values()];state.version++;for(const fn of listeners)fn(state);};
  const commercialOwner=()=>actor().uid&&actor().status==='active'&&actor().ready===true&&actor().role==='super_admin';
  const allowed=p=>actor().uid&&actor().status==='active'&&actor().ready===true&&can(actor(),p);
  function bounded(name,...constraints){return sdk.query(sdk.collection(db,name),...constraints,sdk.limit(max));}
@@ -82,13 +83,39 @@ export async function createProductionDatasource({sdk,db,auth,countries={},confi
   ownRows=[...listing(modern,false),...listing(legacy,true)].filter(r=>r.ownerUid===uid);
   if(modernMode){ownCursors.listings=modern.at(-1)?.snapshot;ownCursors.requests=requests.at(-1)?.snapshot;state.ownPages={listings:pageState(modern),requests:pageState(requests)};}
   const rows=records(requests,'marketplaceRequests');state.services=rows.filter(r=>r.type!=='report');state.reports=rows.filter(r=>r.type==='report');
-  const profile=auth.state.profile;if(profile)state.users=[normalizeProductionRecord(uid,profile,'users')];publish();
+  watchRequests();const profile=auth.state.profile;if(profile)state.users=[normalizeProductionRecord(uid,profile,'users')];publish();
  }
  async function loadMoreOwn(section='listings'){
   const uid=actor().uid,page=state.ownPages[section],cursor=ownCursors[section];if(!modernMode||!uid||!['listings','requests'].includes(section)||!page?.hasMore||page.loading||!cursor)return page;
   const token=epoch,version=ownVersion,valid=()=>!disposed&&token===epoch&&version===ownVersion&&actor().uid===uid;page.loading=true;
   const name=section==='listings'?'marketplaceListings':'marketplaceRequests',rows=await read(name,bounded(name,sdk.where('ownerUid','==',uid),sdk.startAfter(cursor)),valid);if(!valid())return null;
   if(['available','empty'].includes(state.capabilities[name]?.status)){ownCursors[section]=rows.at(-1)?.snapshot||cursor;Object.assign(page,pageState(rows));if(section==='listings')ownRows=merge(ownRows,listing(rows,false).filter(row=>row.ownerUid===uid));else{const normalized=records(rows,name).filter(row=>row.ownerUid===uid);state.services=merge(state.services,normalized.filter(row=>row.type!=='report'));state.reports=merge(state.reports,normalized.filter(row=>row.type==='report'));}}page.loading=false;publish();return page;
+ }
+ // A separate request stream prevents listing pagination from hiding pending work.
+ function watchRequests(){
+  if(!sdk.onSnapshot)return;
+  const uid=actor().uid,owner=allowed('services_view'),key=uid+':'+owner;
+  if(!uid||requestWatchKey===key)return;
+  requestUnsubscribe?.();requestWatchKey=key;
+  const token=epoch,valid=()=>!disposed&&token===epoch&&actor().uid===uid;
+  const filters=owner?[sdk.where('type','in',['featured','bump','commercial']),sdk.where('status','==','pending')]:[sdk.where('ownerUid','==',uid)];
+  requestUnsubscribe=sdk.onSnapshot(bounded('marketplaceRequests',...filters,sdk.orderBy('createdAt','desc')),async snap=>{
+   if(!valid())return;
+   const changed=owner&&snap.docChanges?await Promise.all(snap.docChanges().filter(c=>c.type==='removed').map(async c=>{try{const d=await sdk.getDoc(c.doc.ref);return d.exists()?{id:d.id,data:d.data()}:null;}catch{return null;}})):[];
+   if(!valid())return;
+   const rows=records([...snap.docs.map(doc=>({id:doc.id,data:doc.data()})),...changed.filter(Boolean)],'marketplaceRequests').filter(r=>r.type!=='report');
+   requestRows=merge(requestRows,rows);state.services=merge(state.services,rows);state.capabilities.requestStream={status:'available'};
+   if(owner){
+    // Fetch only parents/profiles of this bounded request page; never require a public listing join.
+    await Promise.all(rows.map(async r=>{if(!r.listingId)return;try{
+     const id=r.listingId.replace(/^marketplace-/,''),snap=await sdk.getDoc(sdk.doc(db,'marketplaceListings',id));
+     if(valid()&&snap.exists()){const row=normalizeProductionListing(id,snap.data(),countries);requestListings=merge(requestListings,[row]);r.country=row.country;}
+     if(allowed('users_view')){const user=await loadUser(r.ownerUid);if(valid()&&user)state.users=merge(state.users,[user]);}
+    }catch{/* Keep the request visible even when its parent is unavailable. */}}));
+    if(valid()&&sdk.getCountFromServer)try{const result=await sdk.getCountFromServer(sdk.query(sdk.collection(db,'marketplaceRequests'),sdk.where('type','==','featured'),sdk.where('status','==','pending')));if(valid())state.featuredPendingCount=result.data().count;}catch{if(valid())state.featuredPendingCount=null;}
+   }
+   if(valid())publish();
+  },error=>{if(valid()){state.capabilities.requestStream={status:'error',code:String(error.code||'READ_FAILED')};publish();}});
  }
  function adminSpec(section){
   const specs={listings:['marketplaceListings','listings_view'],users:['users','users_view'],services:['marketplaceRequests','services_view',sdk.where('type','in',['featured','bump','commercial'])],reports:['marketplaceRequests','reports_view',sdk.where('type','==','report')],ads:['marketplaceCommercialAds','super_admin'],audit:['marketplaceAuditLogs','admin_log_view'],assistants:['adminAccess','assistants_view'],legacyAudit:['adminAuditLogs','admin_log_view']};
@@ -99,6 +126,7 @@ export async function createProductionDatasource({sdk,db,auth,countries={},confi
   if(section==='listings')adminRows=combine(adminRows);else if(section==='ads')adminAds=combine(adminAds);else if(section==='assistants')state.legacy.adminAccess=combine(state.legacy.adminAccess||[]);else if(['audit','legacyAudit'].includes(section)){state.audit=merge(state.audit.filter(row=>append||row.sourceCollection!==name),normalized).sort((a,b)=>b.timestamp-a.timestamp);}else state[section]=combine(state[section]);
  }
  async function loadModernAdmin(){
+  watchRequests();
   const token=epoch,version=++adminVersion,valid=()=>!disposed&&token===epoch&&version===adminVersion;state.adminPages={};
   await Promise.all(['listings','users','services','reports','ads','audit','assistants','legacyAudit'].map(async section=>{const spec=adminSpec(section);if(!spec)return;const [name,,...filters]=spec,rows=await read(name,bounded(name,...filters),valid);if(!valid()||!adminSpec(section))return;adminCursors[section]=rows.at(-1)?.snapshot;state.adminPages[section]=pageState(rows);applyAdminPage(section,name,rows);}));if(valid())publish();
  }
@@ -153,7 +181,7 @@ export async function createProductionDatasource({sdk,db,auth,countries={},confi
   const counts=state.counts[country||'ALL'],exactFields=counts?.exactFields||[];
   return {...boundedValues,...counts?.values,bounded:Object.keys(boundedValues).some(key=>!exactFields.includes(key)),exactFields,countFields:counts?.fields||{}};
  }
- const unsubscribe=auth.subscribe(()=>{epoch++;ownVersion++;adminVersion++;countVersion++;ownRows=[];adminRows=[];adminAds=[];images.clear();imageRevisions.clear();state.users=[];state.services=[];state.reports=[];state.audit=[];state.counts={};state.ownPages={};state.adminPages={};deepRows.clear();deepVersions.clear();for(const key of Object.keys(state.capabilities))if(key.startsWith('user:'))delete state.capabilities[key];for(const key of Object.keys(ownCursors))delete ownCursors[key];for(const key of Object.keys(adminCursors))delete adminCursors[key];state.legacy={};for(const name of ['users','marketplaceRequests','marketplaceAuditLogs','serviceRequests','adminAccess'])delete state.capabilities[name];publish();});
- const store={state,subscribe(fn){listeners.add(fn);fn(state);return()=>listeners.delete(fn);},refreshPublic,loadMorePublic,loadListing,loadUser,loadOwn,loadMoreOwn,loadAdmin,loadMoreAdmin,loadAdImages,loadCounts,async refresh(){const countKeys=Object.keys(state.counts),deepIds=[...deepRows.keys()];deepRows.clear();await refreshPublic();await loadOwn();await loadAdmin();for(const id of deepIds)await loadListing(id);if(modernMode)for(const key of countKeys.length?countKeys:['ALL'])await loadCounts(key==='ALL'?'':key);},statistics,dispose(){disposed=true;epoch++;unsubscribe();listeners.clear();ownRows=[];adminRows=[];adminAds=[];images.clear();imageRevisions.clear();state.users=[];state.services=[];state.reports=[];state.audit=[];state.legacy={};state.listings=publicRows;state.ads=state.publicAds;}};
+ const unsubscribe=auth.subscribe(()=>{requestUnsubscribe?.();requestUnsubscribe=null;requestWatchKey=null;requestRows=[];requestListings=[];state.featuredPendingCount=null;epoch++;ownVersion++;adminVersion++;countVersion++;ownRows=[];adminRows=[];adminAds=[];images.clear();imageRevisions.clear();state.users=[];state.services=[];state.reports=[];state.audit=[];state.counts={};state.ownPages={};state.adminPages={};deepRows.clear();deepVersions.clear();for(const key of Object.keys(state.capabilities))if(key.startsWith('user:'))delete state.capabilities[key];for(const key of Object.keys(ownCursors))delete ownCursors[key];for(const key of Object.keys(adminCursors))delete adminCursors[key];state.legacy={};for(const name of ['users','marketplaceRequests','marketplaceAuditLogs','serviceRequests','adminAccess'])delete state.capabilities[name];publish();});
+ const store={state,subscribe(fn){listeners.add(fn);fn(state);return()=>listeners.delete(fn);},refreshPublic,loadMorePublic,loadListing,loadUser,loadOwn,loadMoreOwn,loadAdmin,loadMoreAdmin,loadAdImages,loadCounts,async refresh(){const countKeys=Object.keys(state.counts),deepIds=[...deepRows.keys()];deepRows.clear();await refreshPublic();await loadOwn();await loadAdmin();for(const id of deepIds)await loadListing(id);if(modernMode)for(const key of countKeys.length?countKeys:['ALL'])await loadCounts(key==='ALL'?'':key);},statistics,dispose(){disposed=true;requestUnsubscribe?.();requestRows=[];requestListings=[];epoch++;unsubscribe();listeners.clear();ownRows=[];adminRows=[];adminAds=[];images.clear();imageRevisions.clear();state.users=[];state.services=[];state.reports=[];state.audit=[];state.legacy={};state.listings=publicRows;state.ads=state.publicAds;}};
  await refreshPublic();return store;
 }

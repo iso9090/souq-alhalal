@@ -30,3 +30,13 @@ export function normalizeProductionRecord(id,data,sourceCollection){
  if(sourceCollection==='marketplaceRequests'&&row.listingId)row.listingId='marketplace-'+row.listingId;
  return row;
 }
+
+// Request status is the durable notification source; no invented payment records.
+export function serviceNotifications(rows,actor={}) {
+ return rows.filter(r=>['featured','bump','commercial'].includes(r.type)).flatMap(r=>{
+  const owner=actor.role==='super_admin'||actor.permissions?.includes('services_view');
+  if(owner&&r.status==='pending')return [{...r,id:r.id+':pending',route:'admin/'+(r.type==='commercial'?'commercial':'featured'),decision:false}];
+  if(r.ownerUid===actor.uid&&['approved','rejected'].includes(r.status))return [{...r,id:r.id+':'+r.status,route:r.listingId?'manage/'+r.listingId:'account',decision:true}];
+  return [];
+ }).sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+}
