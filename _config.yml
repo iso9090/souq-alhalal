@@ -80,6 +80,7 @@
     "melkak/firestore.transition.rules",
     "package-lock.json",
     "MELKAK_FREE_MODERATION_RELEASE_REPORT.md",
-    "tools"
+    "tools",
+    "MELKAK_FEATURED_HOTFIX_NOTES.md"
   ]
 }

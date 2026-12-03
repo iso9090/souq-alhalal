@@ -12,6 +12,7 @@ export const CATEGORIES=[
 {id:'tools',name:['المعدات والأدوات','Equipment & tools'],icon:'tool',fields:[field('type','النوع','Type'),field('brand','الشركة','Brand'),condition()]},
 {id:'sports',name:['الرياضة والهوايات','Sports & hobbies'],icon:'bike',fields:[field('type','النوع','Type'),condition()]},
 {id:'children',name:['مستلزمات الأطفال','Baby & kids'],icon:'baby',fields:[field('type','النوع','Type'),field('suitableAge','العمر المناسب (اختياري)','Suitable age (optional)'),condition()]},
+{id:'jobs',name:['الوظائف والبحث عن عمل','Jobs & Careers'],icon:'computer',fields:[field('jobType','نوع الإعلان','Advertisement type','select',[['seeker','أبحث عن عمل','Job Seeker'],['vacancy','مطلوب موظف','Job Vacancy']]),field('profession','التخصص المهني','Professional category','select',[['administration','الإدارة والمحاسبة','Administration and accounting'],['sales','المبيعات والتسويق','Sales and marketing'],['technology','الهندسة والتكنولوجيا','Engineering and technology'],['agriculture','الزراعة والثروة الحيوانية','Agriculture and livestock'],['hospitality','المطاعم والفنادق','Restaurants and hotels'],['transport','السائقون والنقل','Drivers and transportation'],['technical','العمال والفنيون','Workers and technicians'],['education','التعليم والرعاية الصحية','Education and healthcare'],['other','وظائف أخرى','Other jobs']]),field('company','اسم الشركة (اختياري)','Company name (optional)')]},
 {id:'other',name:['أقسام أخرى','Other categories'],icon:'grid',fields:[field('type','نوع السلعة','Item type'),condition()]}
 ];
 // Dropdown, quick selection and form collection share the same draft transition.
@@ -20,6 +21,7 @@ export function selectDraftCategory(draft,id){
  if(!schema)throw Object.assign(new Error('CATEGORY'),{code:'CATEGORY'});
  if(draft.category===id)return;
  draft.category=id;
+ if(id==='jobs')draft.price=0;
  draft.attributes=Object.fromEntries(Object.entries(draft.attributes||{}).filter(([key,value])=>{
   const field=schema.fields.find(f=>f.id===key);
   return field&&typeof value==='string'&&value.length<=300&&(!field.options.length||!value||field.options.some(o=>o[0]===value));

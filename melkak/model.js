@@ -19,17 +19,17 @@ export function pageListings(items,f,countries,page=1,now=Date.now()){
 export function phoneNumber(raw,country,countries){let n=String(raw||'').replace(/[\s()-]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);if(!n.startsWith('+'))n='+'+countries[country].dial+n.replace(/^0/,'');return /^\+[1-9]\d{7,14}$/.test(n)?n:'';}
 export function contactLinks(a,countries){const c=a.contact;if(!c?.consent)return {};const n=phoneNumber(c.phone,a.country,countries);if(!n)return {};return {call:c.call?'tel:'+n:null,whatsapp:c.whatsapp?'https://wa.me/'+n.slice(1):null,text:c.showNumber?n:null};}
 export function validate(a,countries,{allowAssetImages=false}={}){
- const category=CATEGORIES.find(c=>c.id===a.category);if(!category)fail('CATEGORY');if(!countries[a.country]||!countries[a.country].regions[a.region]?.includes(a.city))fail('LOCATION');
+ const category=CATEGORIES.find(c=>c.id===a.category);if(!category)fail('CATEGORY');if(a.category==='jobs'&&(Number(a.price)!==0||!['seeker','vacancy'].includes(a.attributes?.jobType)||!category.fields.find(f=>f.id==='profession').options.some(o=>o[0]===a.attributes?.profession)))fail('FIELDS');if(!countries[a.country]||!countries[a.country].regions[a.region]?.includes(a.city))fail('LOCATION');
  if(typeof a.title!=='string'||a.title.trim().length<3||a.title.length>100||typeof a.description!=='string'||a.description.trim().length<10||a.description.length>2000)fail('DETAILS');
  if(!Number.isFinite(Number(a.price))||Number(a.price)<0||Number(a.price)>1e10)fail('PRICE');
- if(!Array.isArray(a.images)||a.images.length<1||a.images.length>3||new Set(a.images).size!==a.images.length)fail('IMAGES');
+ if(!Array.isArray(a.images)||a.images.length<(a.category==='jobs'?0:1)||a.images.length>3||new Set(a.images).size!==a.images.length)fail('IMAGES');
  if(a.images.some(x=>typeof x!=='string'||x.length>210000||!(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x)||(allowAssetImages&&/^\.\/melkak\/assets\/[a-z-]+\.(?:svg|webp)$/.test(x))))||a.images.join('').length>650000)fail('IMAGES');
  if(!a.contact?.consent||(!a.contact.call&&!a.contact.whatsapp)||!phoneNumber(a.contact.phone,a.country,countries))fail('CONSENT');
  if(Object.keys(a.attributes||{}).some(k=>!category.fields.some(f=>f.id===k))||Object.values(a.attributes||{}).some(v=>typeof v!=='string'||v.length>300))fail('FIELDS');return true;
 }
 export function deletionEligibility(a,actor){return a&&a.ownerUid===actor.uid&&!a.removed&&!a.legacy&&!a.history&&!a.moderationLocked&&!['sold','archived'].includes(a.status);}
 export const activeProfile=profile=>profile?.status==='active';
-export const canRepublish=(a,actor,categories=[])=>!!a&&!a.removed&&a.images?.length>0&&a.ownerUid===actor?.uid&&activeProfile(actor)&&a.status==='hidden'&&a.hiddenBy==='owner'&&(a.moderationLocked===undefined||a.moderationLocked===false)&&(a.requiresReview===undefined||a.requiresReview===false)&&!['rejected','suspended','needs_review','pending'].includes(a.moderationStatus)&&a.saleType!=='auction'&&categories.some(c=>c.id===a.category&&c.enabled);
+export const canRepublish=(a,actor,categories=[])=>!!a&&!a.removed&&(a.category==='jobs'||a.images?.length>0)&&a.ownerUid===actor?.uid&&activeProfile(actor)&&a.status==='hidden'&&a.hiddenBy==='owner'&&(a.moderationLocked===undefined||a.moderationLocked===false)&&(a.requiresReview===undefined||a.requiresReview===false)&&!['rejected','suspended','needs_review','pending'].includes(a.moderationStatus)&&a.saleType!=='auction'&&categories.some(c=>c.id===a.category&&c.enabled);
 export function createLocalStore({listings=[],ads=[],countries,users=[],legacy={}}){
  // This port has no Firebase SDK, fetch, cloud keys, subscriptions or Production writer.
  const state={listings:structuredClone(listings),ads:structuredClone(ads),users:structuredClone(users).map(u=>({...u,status:u.status??'active'})),legacy:structuredClone(legacy),reports:[],services:[],audit:[],categories:CATEGORIES.map((c,i)=>({...c,enabled:true,order:i,featured:i<3})),version:0};let sequence=0;

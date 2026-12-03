@@ -61,6 +61,15 @@
     "melkak/account-deletion.js",
     "melkak-privacy.html",
     "account-deletion.html",
-    "melkak/deletion-page.js"
+    "melkak/deletion-page.js",
+    "melkak/assets/flags/ae.svg",
+    "melkak/assets/flags/eg.svg",
+    "melkak/assets/flags/jo.svg",
+    "melkak/assets/flags/LICENSE.txt",
+    "melkak/assets/flags/ma.svg",
+    "melkak/assets/flags/om.svg",
+    "melkak/assets/flags/sa.svg",
+    "melkak/assets/royal-logo.png",
+    "melkak/banner-policy.js"
   ]
 }

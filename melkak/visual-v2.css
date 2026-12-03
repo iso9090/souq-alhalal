@@ -95,3 +95,38 @@
 @media(max-width:800px){.mobile-location{background:#f3faff;border-block:1px solid #bbdeea;gap:6px;padding:7px 12px}.mobile-location select{flex:1;width:0;padding-inline:7px;font-size:12px}.mobile-location svg{width:18px}.top-location{display:none}}
 
 @media(min-width:801px){.top-location>div{display:flex;align-items:center;gap:6px}.top-location select{width:auto;max-width:180px}.top-location{padding:4px 8px}}
+
+/* Dedicated Royal country selector: shares the existing country-change action. */
+.country-selector{margin:18px 0 14px;padding:18px;background:#fff;border:1px solid #D4AF37;border-radius:18px;box-shadow:0 5px 18px #103d910d;color:#103D91}
+.country-selector-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.country-selector-head h2{margin:0;font-size:20px;color:#103D91}
+.hero-free-ad .country-free-ad{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#C81020;border:2px solid #C81020;color:#fff;font-weight:800;min-height:48px;padding:9px 18px;border-radius:12px;text-decoration:none}
+.hero-free-ad .country-free-ad:hover{background:#a80d1b;border-color:#a80d1b}
+.country-selector-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.country-selector-grid button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:96px;padding:12px 5px;border:2px solid #dbe2ef;border-radius:12px;background:#fff;color:#103D91;font:inherit;font-size:13px;font-weight:800;line-height:1.5;text-align:center;white-space:normal}
+.country-selector-grid button img{width:40px;height:30px;object-fit:contain;border-radius:3px;box-shadow:0 1px 4px #0002}
+.country-selector-grid button:hover{border-color:#D4AF37;background:#fbf8ed}
+.country-selector-grid button[aria-pressed=true]{background:#103D91;color:#fff;border-color:#D4AF37;box-shadow:0 0 0 1px #D4AF37}
+.country-selected-mark{display:none;position:absolute;inset-inline-end:5px;top:3px;color:#D4AF37;font-size:14px}
+.country-selector-grid button[aria-pressed=true] .country-selected-mark{display:block}
+.country-selector :is(button,a):focus-visible{outline:3px solid #C81020;outline-offset:3px}
+.market-main .country-selector+.hero-search{margin:0 0 14px}
+@media(max-width:800px){.country-selector{padding:12px;margin-top:12px}.country-selector-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.country-selector-head h2{font-size:16px}.hero-free-ad .country-free-ad{font-size:12px;padding:8px 10px}.country-selector-grid button{font-size:12px;min-height:92px}.country-selector-head{gap:8px}.hero-free-ad .country-free-ad svg{width:16px;height:16px}}
+
+/* Reserved ad space is strictly below mobile navigation; QA placeholder, no ad network. */
+.royal-banner-space{position:fixed;bottom:0;inset-inline:0;min-height:82px;padding:24px 12px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #D4AF37;text-align:center;z-index:39;font-size:12px;color:#103D91;pointer-events:none}
+body:has(.royal-banner-space){padding-bottom:170px}
+body:has(.royal-banner-space) .bottom-nav{bottom:106px}
+.brand img{object-fit:contain;border-radius:8px}
+
+.brand img{display:block;width:64px;height:64px;flex-shrink:0}.brand strong{color:#103D91}.brand small{letter-spacing:.5px}@media(max-width:480px){.topbar .brand img{width:48px;height:48px}.topbar .brand strong{font-size:25px}.topbar .brand small{font-size:8px}.topbar .brand{gap:6px}}
+
+.header-actions .country-free-ad{background:#C81020;color:#fff;border-color:#C81020}.header-actions .country-free-ad:hover{background:#a80d1b}
+
+/* Royal V3.1: independent CTA and unclipped navigation. */
+.hero-free-ad{display:flex;justify-content:center;margin:16px 0}
+.hero-free-ad .country-free-ad{min-width:min(100%,300px);font-size:17px}
+.navline>a{flex-shrink:0;line-height:1.6}
+@media(max-width:800px){.navline{height:auto;min-height:44px;padding-block:7px}.hero-free-ad{margin:12px 0}.hero-free-ad .country-free-ad{width:100%;font-size:16px}body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}.bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}}
+
+@media(max-width:800px){.navline{display:flex;flex-wrap:wrap;overflow:visible;gap:6px 12px}.navline>a{white-space:normal;padding:5px 7px}.navline .active{padding:5px 7px}}

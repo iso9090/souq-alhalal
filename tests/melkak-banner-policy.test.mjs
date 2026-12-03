@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {commercialBannerConfig,bannerSpace,bannerRouteAllowed} from '../melkak/banner-policy.js';const t=(ar,en)=>en;
+test('commercial ads default off without invented IDs',()=>{assert.equal(commercialBannerConfig.enabled,false);assert.equal(commercialBannerConfig.publisherId,'');assert.equal(commercialBannerConfig.slotId,'');});
+test('admin payment account and creation never receive ad space',()=>{for(const route of ['admin','payment','checkout','account','add','delete-account']){assert.equal(bannerRouteAllowed(route),false);assert.equal(bannerSpace({route,preview:true,t}),'');}});
+test('QA space is explicitly labeled and never loaded in production',()=>{assert.equal(bannerSpace({route:'home',preview:false,t}),'');assert.match(bannerSpace({route:'home',preview:true,t}),/Placement preview only/);});

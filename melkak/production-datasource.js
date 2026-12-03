@@ -61,7 +61,7 @@ export async function createProductionDatasource({sdk,db,auth,countries={},confi
   if(!valid())return;
   publicRows=merge([...listing(modern,false),...listing(legacy,true)],listing(promoted,false).filter(row=>featured(row)&&(!publicFilters.category||row.category===publicFilters.category))).filter(r=>r.status==='active'&&r.saleType!=='auction');
   publicCursor=modern.at(-1)?.snapshot||null;state.publicPage={hasMore:modernMode&&modern.length===max,loading:false,filters:{...publicFilters}};
-  state.categories=CATEGORIES.map((c,i)=>{const remote=categories.find(r=>r.id===c.id)?.data;return {...c,enabled:remote?.enabled!==false,order:Number.isInteger(remote?.order)?remote.order:i,featured:remote?.featured===true,icon:remote?.icon||c.icon};});
+  state.categories=CATEGORIES.map((c,i)=>{const remote=categories.find(r=>r.id===c.id)?.data;return {...c,enabled:c.id==='jobs'?remote?.enabled===true:remote?.enabled!==false,order:Number.isInteger(remote?.order)?remote.order:i,featured:remote?.featured===true,icon:remote?.icon||c.icon};});
   state.publicAds=records(ads,config.modernCommercial===true?'marketplaceCommercialAds':'commercialAds').filter(ad=>visibleAd(ad)).map(ad=>({...ad,imageData:images.get(ad.id)||'',asset:images.get(ad.id)||ad.asset||''}));publish();
  }
  async function loadMorePublic(){

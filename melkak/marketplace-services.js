@@ -36,7 +36,7 @@ export function attachLocalServices(store,countries) {
   const check=(actor,permission)=>{if(!actor?.uid||!can(actor,permission))reject('PERMISSION');};
   const own=(id,actor)=>{const a=state.listings.find(a=>a.id===id);if(!a||a.ownerUid!==actor?.uid)reject('OWNER');if(a.status!=='active'||a.moderationLocked)reject('STATE');return a;};
   store.requestService=(id,type,actor,options={})=>{
-    const a=own(id,actor);
+    const a=own(id,actor);if(a.category==='jobs')reject('CATEGORY');
     if(!['featured','bump','verification'].includes(type)||(type==='verification'&&!['livestock','cars'].includes(a.category)))reject('CATEGORY');
     if(state.services.some(r=>r.listingId===id&&r.type===type&&r.status==='pending'))reject('DUPLICATE');
     const timing=type==='featured'?schedule(options.days??7,options.startAt??Date.now()):{};
