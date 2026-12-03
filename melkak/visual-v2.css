@@ -140,3 +140,12 @@ body:has(.royal-banner-space) .bottom-nav{bottom:106px}
 
 /* Wrapped mobile links must override the fixed topbar .wrap height. */
 @media(max-width:800px){.topbar .navline.wrap{height:auto}}
+
+/* Secondary destinations share the accessible drawer on compact screens. */
+.site-menu-toggle{display:none}
+@media(max-width:800px){
+ .topbar .navline.wrap{gap:2px 4px;padding-block:4px;min-height:42px}
+ .navline .secondary-nav-link,.navline .note{display:none}
+ .navline>a{font-size:12px;padding:5px 3px;white-space:nowrap}
+ .site-menu-toggle{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:5px 7px;font-size:12px;margin-inline-start:auto;color:#103D91;background:#fff;border:1px solid #D4AF37;border-radius:8px}
+}

@@ -29,6 +29,11 @@ export function installVisualPolish({s,t,render,openDialog,countryOptions,cityOp
   dialog.addEventListener('close',()=>{dialog.classList.remove('navigation-drawer','filter-drawer');returnFocus?.focus();returnFocus=null;});
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-action]');if(!el)return;
+    if(el.dataset.action==='site-drawer'){
+      returnFocus=el;dialog.classList.add('navigation-drawer');
+      const links=[...document.querySelectorAll('.navline .secondary-nav-link')].map(a=>{const copy=a.cloneNode(true);copy.className='nav-item';return copy.outerHTML;}).join('');
+      openDialog(t('قائمة الموقع','Site menu'),'<nav>'+links+'</nav>');
+    }
     if(el.dataset.action==='admin-drawer'){
       returnFocus=el;dialog.classList.add('navigation-drawer');
       openDialog(t('قائمة الإدارة','Admin menu'),document.querySelector('.admin-sidebar nav').outerHTML);
