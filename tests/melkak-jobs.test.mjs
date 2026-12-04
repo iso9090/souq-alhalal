@@ -5,3 +5,6 @@ test('job image optional and both types validate',()=>{for(const type of ['vacan
 test('jobs rejects paid price, absent type, invalid profession and CV metadata',()=>{for(const patch of [{price:10},{attributes:{profession:'technology'}},{attributes:{jobType:'vacancy',profession:'bad'}},{attributes:{jobType:'vacancy',profession:'technology',cv:'file.pdf'}}])assert.throws(()=>validate({...draft(),...patch},countries));});
 test('switching to jobs normalizes price without introducing salary',()=>{const d={category:'cars',price:500,attributes:{brand:'QA'}};selectDraftCategory(d,'jobs');assert.equal(d.price,0);assert.deepEqual(d.attributes,{});});
 test('ordinary listings still require images',()=>assert.throws(()=>validate({...draft(),category:'cars',attributes:{}},countries)));
+
+import {matches} from '../melkak/model.js';
+test('Jobs ignores stale product prices while preserving location and professional filters',()=>{const a={...draft(),status:'active'};assert.equal(matches(a,{category:'jobs',country:'AE',min:100,max:200,attributes:{jobType:'vacancy',profession:'technology'}},countries),true);assert.equal(matches(a,{category:'jobs',country:'EG'},countries),false);assert.equal(matches(a,{category:'jobs',attributes:{jobType:'seeker'}},countries),false);assert.equal(matches({...a,category:'cars',price:50},{category:'cars',min:100},countries),false);});

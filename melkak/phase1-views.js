@@ -90,7 +90,7 @@ export function phase1Views(c) {
       if(action==='campaign-page'){s.commercialPage=Math.max(1,(s.commercialPage||1)+Number(id));render();document.querySelector('.campaign-tabs').scrollIntoView({block:'start'});document.querySelector('[data-action=campaign-tab][aria-pressed=true]').focus();}
       if(action==='promote-listing')promoteListing();
       if(action==='promote-new'||action==='promote-login'){$('#dialog').close();location.hash=action==='promote-new'?'#/add':'#/account';}
-      if(action==='world-country'){s.country=id;s.city='';s.hero=0;render();}
+      if(action==='world-country'){s.country=id;s.city='';s.hero=0;s.page=1;if(!c.preview)await store.refreshPublic({country:id,category:''});render();}
       if(action==='promotion-reload'){if(el.disabled)return;el.disabled=true;try{await refreshReleaseAssets();location.reload();}catch{el.disabled=false;toast(t('تعذر جلب التحديث. لم نغيّر نموذجك؛ حاول لاحقًا.','The update could not be fetched. Your form is unchanged; try again later.'));}return;}
       if(action==='commercial-remove'){upload=null;$('#commercial-preview').innerHTML='';$('#commercial-image-picker').value='';$('#commercial-save').disabled=true;}
       if(action==='reject-service'||action==='review-commercial')openDialog((c.preview?t('تأكيد المراجعة المحلية','Confirm local review'):t('تأكيد المراجعة','Confirm review')),`<form id="${action==='reject-service'?'reject-service-form':'commercial-review-form'}" data-id="${esc(id)}" data-next="${esc(next||'')}"><label>${t('السبب','Reason')}<textarea name="reason" required maxlength="500"></textarea></label><button type="submit" class="gold">${t('تأكيد','Confirm')}</button></form>`);

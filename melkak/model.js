@@ -8,7 +8,7 @@ export function normalizeLegacy(id,a){return {id:'legacy-'+id,sourceId:id,legacy
 export const normalizeSearch=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').trim();
 export function matches(a,f,countries,now=Date.now()){
  if(a.removed||a.saleType==='auction'||a.status!=='active'||(f.country&&a.country!==f.country)||(f.city&&a.city!==f.city)||(f.category&&a.category!==f.category))return false;
- if(f.min!==''&&f.min!=null&&a.price<Number(f.min))return false;if(f.max!==''&&f.max!=null&&a.price>Number(f.max))return false;
+ if(f.category!=='jobs'){if(f.min!==''&&f.min!=null&&a.price<Number(f.min))return false;if(f.max!==''&&f.max!=null&&a.price>Number(f.max))return false;}
  const category=CATEGORIES.find(c=>c.id===a.category);const text=normalizeSearch([a.title,a.description,a.city,a.country,countries[a.country]?.name,countries[a.country]?.english,...(category?.name||[])].join(' '));
  if(normalizeSearch(f.search).split(/\s+/).filter(Boolean).some(t=>!text.includes(t)))return false;
  return Object.entries(f.attributes||{}).every(([k,v])=>!v||normalizeSearch(a.attributes[k]).includes(normalizeSearch(v)));
