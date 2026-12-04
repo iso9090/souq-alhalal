@@ -1,5 +1,5 @@
 // Presentation only: native modal focus isolation, compact filters and lazy cards.
-export function installVisualPolish({s,t,render,openDialog,countryOptions,cityOptions,categoryOptions}) {
+export function installVisualPolish({s,t,render,openDialog,countryOptions,cityOptions,categoryOptions,refreshJobs}) {
   let observer, returnFocus;
   const dialog=document.querySelector('#dialog');
   document.querySelector('.skip').addEventListener('click',e=>{
@@ -40,17 +40,20 @@ export function installVisualPolish({s,t,render,openDialog,countryOptions,cityOp
     }
     if(el.dataset.action==='filter-drawer'){
       returnFocus=el;dialog.classList.add('filter-drawer');
-      openDialog(t('البحث والفلاتر','Search & filters'),`<form id="compact-filters"><label>${t('الدولة','Country')}<select name="country">${countryOptions(s.country)}</select></label><label>${t('المدينة','City')}<select name="city">${cityOptions(s.country,s.city)}</select></label><label>${t('القسم','Category')}<select name="category">${categoryOptions(s.category,true)}</select></label><label>${t('السعر من','Min price')}<input name="min" type="number" min="0"></label><label>${t('السعر إلى','Max price')}<input name="max" type="number" min="0"></label><label>${t('الترتيب','Sort')}<select name="sort"><option value="newest">${t('الأحدث','Newest')}</option><option value="oldest">${t('الأقدم','Oldest')}</option></select></label><button type="submit" class="primary">${t('تطبيق الفلاتر','Apply filters')}</button></form>`);
-      const f=dialog.querySelector('form');f.elements.min.value=s.min;f.elements.max.value=s.max;f.elements.sort.value=s.sort;
+      const jobs=s.category==='jobs'&&location.hash.startsWith('#/market/jobs');
+      const jobFilters=jobs?document.querySelector('#filters-form')?.cloneNode(true):null;
+      jobFilters?.querySelector('[data-action=clear-filters]')?.remove();
+      openDialog(t('البحث والفلاتر','Search & filters'),jobs?`<form id="compact-filters" data-jobs-filter><label>${t('الدولة','Country')}<select name="country">${countryOptions(s.country)}</select></label>${jobFilters.innerHTML}</form>`:`<form id="compact-filters"><label>${t('الدولة','Country')}<select name="country">${countryOptions(s.country)}</select></label><label>${t('المدينة','City')}<select name="city">${cityOptions(s.country,s.city)}</select></label><label>${t('القسم','Category')}<select name="category">${categoryOptions(s.category,true)}</select></label><label>${t('السعر من','Min price')}<input name="min" type="number" min="0"></label><label>${t('السعر إلى','Max price')}<input name="max" type="number" min="0"></label><label>${t('الترتيب','Sort')}<select name="sort"><option value="newest">${t('الأحدث','Newest')}</option><option value="oldest">${t('الأقدم','Oldest')}</option></select></label><button type="submit" class="primary">${t('تطبيق الفلاتر','Apply filters')}</button></form>`);
+      const f=dialog.querySelector('form');if(f.elements.min)f.elements.min.value=s.min;if(f.elements.max)f.elements.max.value=s.max;f.elements.sort.value=s.sort;
     }
   });
   document.addEventListener('change',e=>{
     if(e.target.matches('#compact-filters [name=country]'))e.target.form.elements.city.innerHTML=cityOptions(e.target.value,'');
   });
-  document.addEventListener('submit',e=>{
+  document.addEventListener('submit',async e=>{
     if(e.target.id!=='compact-filters')return;e.preventDefault();
     const data=new FormData(e.target),search=document.querySelector('#search-form [name=search]').value;
-    Object.assign(s,{country:String(data.get('country')),city:String(data.get('city')),category:String(data.get('category')),min:data.get('min'),max:data.get('max'),sort:String(data.get('sort')),search,page:1,attributes:{}});
-    dialog.close();const hash='#/market'+(s.category?'/'+s.category:'');if(location.hash===hash)render();else location.hash=hash;
+    Object.assign(s,{country:String(data.get('country')),city:String(data.get('city')),category:e.target.hasAttribute('data-jobs-filter')?'jobs':String(data.get('category')||''),min:data.get('min')??'',max:data.get('max')??'',sort:String(data.get('sort')),search,page:1,attributes:Object.fromEntries([...data].filter(([k])=>k.startsWith('attr:')).map(([k,v])=>[k.slice(5),v]))});
+    dialog.close();const hash='#/market'+(s.category?'/'+s.category:'');if(location.hash===hash){if(e.target.hasAttribute('data-jobs-filter'))await refreshJobs?.();render();}else location.hash=hash;
   });
 }
